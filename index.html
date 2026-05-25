@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Have / Has / Had Trainer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #e0e7ff;
+      --primary-dark: #3730a3;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --error: #dc2626;
+      --error-light: #fee2e2;
+      --text: #1e1b4b;
+      --text-secondary: #6b7280;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      padding: 1.1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(79,70,229,.35);
+    }
+    .header-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; }
+    .header-sub   { font-size: .72rem; opacity: .75; margin-top: .1rem; }
+    .streak-badge {
+      background: rgba(255,255,255,.2);
+      padding: .35rem .8rem;
+      border-radius: 2rem;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+
+    /* ── LAYOUT ── */
+    .container { width: 100%; max-width: 640px; padding: 1.5rem; flex: 1; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── HOME ── */
+    .stats-strip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: .875rem 1.25rem;
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-item .val  { font-size: 1.3rem; font-weight: 700; color: var(--primary); }
+    .stat-item .lbl  { font-size: .68rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+
+    .section-title { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .mode-grid .mode-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .mode-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all .18s;
+      text-align: center;
+    }
+    .mode-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 4px 14px rgba(79,70,229,.15); }
+    .mode-card .icon { font-size: 1.8rem; margin-bottom: .45rem; }
+    .mode-card h3    { font-size: .9rem; font-weight: 600; }
+    .mode-card p     { font-size: .73rem; color: var(--text-secondary); margin-top: .2rem; }
+
+    /* ── CATEGORY LIST ── */
+    .back-btn {
+      background: none; border: none;
+      color: var(--primary); font-size: .875rem; font-weight: 600;
+      cursor: pointer; padding: .4rem 0; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: .25rem;
+    }
+    .category-list { display: flex; flex-direction: column; gap: .75rem; }
+    .category-item {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: .875rem;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .category-item:hover { border-color: var(--primary); }
+    .cat-info h3    { font-size: .95rem; font-weight: 600; }
+    .cat-info p     { font-size: .78rem; color: var(--text-secondary); margin-top: .15rem; }
+    .cat-count      {
+      background: var(--primary-light); color: var(--primary);
+      font-size: .72rem; font-weight: 600;
+      padding: .25rem .65rem; border-radius: 1rem;
+      white-space: nowrap;
+    }
+
+    /* ── RULES ── */
+    .rules-list { display: flex; flex-direction: column; gap: 1rem; }
+    .rule-card {
+      background: var(--card);
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,.05);
+    }
+    .rule-header {
+      padding: .875rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rule-header .rule-icon { font-size: 1.2rem; }
+    .rule-header .rule-name { font-size: .95rem; font-weight: 700; flex: 1; }
+    .rule-header .rule-form {
+      font-size: .72rem; font-weight: 600;
+      padding: .2rem .6rem; border-radius: 1rem;
+      background: rgba(255,255,255,.35);
+    }
+    .rule-header .rule-chevron { font-size: .75rem; opacity: .7; transition: transform .2s; }
+    .rule-header.open .rule-chevron { transform: rotate(180deg); }
+    .rule-body { display: none; padding: 0 1.25rem 1.1rem; }
+    .rule-body.open { display: block; }
+
+    .rule-when {
+      font-size: .82rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--text-secondary); margin-bottom: .5rem;
+    }
+    .rule-points { list-style: none; display: flex; flex-direction: column; gap: .4rem; margin-bottom: .875rem; }
+    .rule-points li {
+      font-size: .88rem; line-height: 1.5;
+      padding-left: 1.1rem; position: relative;
+    }
+    .rule-points li::before { content: "→"; position: absolute; left: 0; color: var(--primary); font-weight: 700; }
+
+    .rule-signals {
+      display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .875rem;
+    }
+    .signal-chip {
+      background: var(--primary-light); color: var(--primary);
+      font-size: .75rem; font-weight: 600;
+      padding: .2rem .55rem; border-radius: .4rem;
+      font-family: monospace;
+    }
+    .rule-warning {
+      background: #fffbeb; border-left: 3px solid #f59e0b;
+      border-radius: 0 .5rem .5rem 0;
+      padding: .6rem .875rem;
+      font-size: .82rem; line-height: 1.5; color: #92400e;
+    }
+    .rule-example {
+      background: var(--bg); border-radius: .6rem;
+      padding: .65rem .875rem; margin-top: .5rem;
+      font-size: .85rem; line-height: 1.6;
+    }
+    .rule-example em { color: var(--primary); font-style: normal; font-weight: 600; }
+
+    /* colored headers per category */
+    .rc-1 .rule-header { background: #4f46e5; color: white; }
+    .rc-2 .rule-header { background: #0891b2; color: white; }
+    .rc-3 .rule-header { background: #059669; color: white; }
+    .rc-4 .rule-header { background: #7c3aed; color: white; }
+    .rc-5 .rule-header { background: #db2777; color: white; }
+
+    /* ── QUIZ ── */
+    .progress-bar-container { margin-bottom: 1.25rem; }
+    .progress-info { display: flex; justify-content: space-between; margin-bottom: .45rem; font-size: .78rem; color: var(--text-secondary); }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width .3s ease; }
+
+    .question-card {
+      background: var(--card);
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+      margin-bottom: .875rem;
+      animation: fadeIn .2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .category-tag {
+      display: inline-block;
+      background: var(--primary-light); color: var(--primary);
+      font-size: .68rem; font-weight: 600;
+      padding: .2rem .6rem; border-radius: 1rem;
+      text-transform: uppercase; letter-spacing: .05em;
+      margin-bottom: .875rem;
+    }
+    .question-text { font-size: 1.15rem; font-weight: 500; line-height: 1.65; }
+
+    .options-grid { display: flex; flex-direction: column; gap: .6rem; }
+    .option-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: .75rem;
+      padding: .8rem 1.1rem;
+      cursor: pointer;
+      font-size: .97rem;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+    .option-letter {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--bg); border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct             { border-color: var(--success); background: var(--success-light); color: var(--success); }
+    .option-btn.correct .option-letter { background: var(--success); border-color: var(--success); color: white; }
+    .option-btn.wrong               { border-color: var(--error); background: var(--error-light); color: var(--error); }
+    .option-btn.wrong .option-letter   { background: var(--error); border-color: var(--error); color: white; }
+
+    .explanation-box {
+      background: #f0f4ff;
+      border-left: 4px solid var(--primary);
+      border-radius: 0 .75rem .75rem 0;
+      padding: 1rem 1.2rem;
+      margin-top: .875rem;
+      font-size: .875rem;
+      line-height: 1.65;
+      color: #374151;
+      display: none;
+    }
+    .explanation-box.visible { display: block; animation: fadeIn .2s ease; }
+    .rule-tag { font-weight: 700; color: var(--primary); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .3rem; }
+
+    .next-btn {
+      width: 100%; background: var(--primary); color: white;
+      border: none; border-radius: .75rem;
+      padding: .95rem; font-size: 1rem; font-weight: 600;
+      cursor: pointer; margin-top: .875rem;
+      transition: background .15s; display: none;
+    }
+    .next-btn:hover { background: var(--primary-dark); }
+    .next-btn.visible { display: block; }
+
+    /* ── RESULTS ── */
+    .results-card {
+      background: var(--card); border-radius: 1.25rem;
+      padding: 2rem; text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    }
+    .score-circle {
+      width: 120px; height: 120px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.5rem; position: relative;
+      background: conic-gradient(var(--primary) 0deg, var(--border) 0deg);
+    }
+    .score-circle::before {
+      content: ''; width: 86px; height: 86px; border-radius: 50%;
+      background: white; position: absolute;
+    }
+    .score-number {
+      font-size: 1.6rem; font-weight: 800;
+      color: var(--primary); position: relative; z-index: 1;
+    }
+    .results-card h2  { font-size: 1.4rem; font-weight: 700; margin-bottom: .4rem; }
+    .results-card > p { color: var(--text-secondary); margin-bottom: 1.5rem; }
+
+    .stats-row { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-box  { flex: 1; background: var(--bg); border-radius: .75rem; padding: .875rem; }
+    .stat-box .stat-num   { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+    .stat-box .stat-label { font-size: .73rem; color: var(--text-secondary); }
+
+    .btn-primary {
+      width: 100%; background: var(--primary); color: white;
+      border: none; border-radius: .75rem; padding: .9rem;
+      font-size: 1rem; font-weight: 600; cursor: pointer;
+      transition: background .15s; margin-bottom: .75rem;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 2px solid var(--border); border-radius: .75rem; padding: .9rem;
+      font-size: 1rem; font-weight: 600; cursor: pointer; transition: all .15s;
+    }
+    .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">Have / Has / Had Trainer</div>
+    <div class="header-sub">English · C1 level</div>
+  </div>
+  <div class="streak-badge" id="headerStreak">🔥 0 dni</div>
+</div>
+
+<div class="container">
+
+  <!-- HOME -->
+  <div id="homeScreen" class="screen active">
+    <div class="stats-strip">
+      <div class="stat-item"><div class="val" id="statStreak">0</div><div class="lbl">Seria dni</div></div>
+      <div class="stat-item"><div class="val" id="statTotal">0</div><div class="lbl">Łącznie</div></div>
+      <div class="stat-item"><div class="val" id="statAccuracy">—</div><div class="lbl">Skuteczność</div></div>
+    </div>
+    <div class="section-title">Tryb ćwiczeń</div>
+    <div class="mode-grid">
+      <div class="mode-card" onclick="startDailyChallenge()">
+        <div class="icon">⚡</div>
+        <h3>Wyzwanie dnia</h3>
+        <p>10 losowych pytań</p>
+      </div>
+      <div class="mode-card" onclick="showScreen('categoryScreen')">
+        <div class="icon">📚</div>
+        <h3>Wybierz temat</h3>
+        <p>Ćwicz konkretną regułę</p>
+      </div>
+      <div class="mode-card" onclick="showScreen('rulesScreen')">
+        <div class="icon">💡</div>
+        <h3>Zasady użycia</h3>
+        <p>Kiedy co stosować</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORY -->
+  <div id="categoryScreen" class="screen">
+    <button class="back-btn" onclick="showScreen('homeScreen')">← Powrót</button>
+    <div class="section-title">Wybierz kategorię</div>
+    <div class="category-list" id="categoryList"></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizScreen" class="screen">
+    <button class="back-btn" onclick="exitQuiz()">← Wróć do menu</button>
+    <div class="progress-bar-container">
+      <div class="progress-info">
+        <span id="questionCounter">Pytanie 1/10</span>
+        <span id="scoreCounter">✓ 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="question-card" id="questionCard">
+      <div class="category-tag" id="questionCategory"></div>
+      <div class="question-text" id="questionText"></div>
+    </div>
+
+    <div class="options-grid" id="optionsGrid"></div>
+
+    <div class="explanation-box" id="explanationBox">
+      <div class="rule-tag">Wyjaśnienie</div>
+      <div id="explanationText"></div>
+    </div>
+
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Następne pytanie →</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultsScreen" class="screen">
+    <div class="results-card">
+      <div class="score-circle" id="scoreCircle">
+        <div class="score-number" id="scorePercent">0%</div>
+      </div>
+      <h2 id="resultTitle"></h2>
+      <p id="resultMessage"></p>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-num" id="resultCorrect">0</div><div class="stat-label">Poprawnych</div></div>
+        <div class="stat-box"><div class="stat-num" id="resultWrong">0</div><div class="stat-label">Błędnych</div></div>
+        <div class="stat-box"><div class="stat-num" id="resultTotal">0</div><div class="stat-label">Łącznie</div></div>
+      </div>
+      <button class="btn-primary" onclick="startDailyChallenge()">Zagraj jeszcze raz ⚡</button>
+      <button class="btn-secondary" onclick="showScreen('homeScreen')">Wróć do menu</button>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div id="rulesScreen" class="screen">
+    <button class="back-btn" onclick="showScreen('homeScreen')">← Powrót</button>
+    <div class="section-title">Zasady użycia</div>
+    <div class="rules-list">
+
+      <!-- 1. have/has – główny czasownik -->
+      <div class="rule-card rc-3">
+        <div class="rule-header" onclick="toggleRule(this)">
+          <span class="rule-icon">🟢</span>
+          <span class="rule-name">have / has — posiadanie</span>
+          <span class="rule-form">Present Simple</span>
+          <span class="rule-chevron">▼</span>
+        </div>
+        <div class="rule-body">
+          <div class="rule-when">Kiedy używać</div>
+          <ul class="rule-points">
+            <li>Opisujesz stan trwały: posiadanie, cechy, relacje</li>
+            <li>I / You / We / They → <strong>have</strong></li>
+            <li>He / She / It → <strong>has</strong></li>
+          </ul>
+          <div class="rule-example">
+            <em>She has</em> a dog. &nbsp;|&nbsp; <em>I have</em> no idea. &nbsp;|&nbsp; <em>Do</em> you <em>have</em> time?
+          </div>
+          <div class="rule-warning" style="margin-top:.75rem">
+            ⚠️ Po <strong>do/does/did</strong> zawsze forma podstawowa: <em>Does she <strong>have</strong></em> (nie: <em>has</em>)
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Present Perfect -->
+      <div class="rule-card rc-1">
+        <div class="rule-header" onclick="toggleRule(this)">
+          <span class="rule-icon">🔵</span>
+          <span class="rule-name">Present Perfect</span>
+          <span class="rule-form">have/has + III forma</span>
+          <span class="rule-chevron">▼</span>
+        </div>
+        <div class="rule-body">
+          <div class="rule-when">Kiedy używać</div>
+          <ul class="rule-points">
+            <li>Doświadczenie życiowe — czy coś kiedykolwiek zrobiłeś</li>
+            <li>Przeszłe działanie, którego skutek widać <strong>teraz</strong></li>
+            <li>Czynność w czasie, który jeszcze trwa (today, this week…)</li>
+            <li>Zdarzenie z <strong>nieokreślonym</strong> momentem w przeszłości</li>
+          </ul>
+          <div class="rule-signals">
+            <span class="signal-chip">just</span><span class="signal-chip">already</span>
+            <span class="signal-chip">yet</span><span class="signal-chip">ever</span>
+            <span class="signal-chip">never</span><span class="signal-chip">since</span>
+            <span class="signal-chip">for</span><span class="signal-chip">recently</span>
+            <span class="signal-chip">this week/year</span>
+          </div>
+          <div class="rule-example">
+            <em>I've just finished</em> my coffee. &nbsp;|&nbsp; <em>Have</em> you <em>ever been</em> to London? &nbsp;|&nbsp; <em>I've lost</em> my keys.
+          </div>
+          <div class="rule-warning" style="margin-top:.75rem">
+            ⚠️ NIE używaj z: <strong>yesterday, last week, in 2020, … ago</strong> — to Past Simple!<br>
+            ⚠️ Pytania z <strong>when</strong> → zawsze Past Simple
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Past Simple (dla kontrastu) -->
+      <div class="rule-card rc-2">
+        <div class="rule-header" onclick="toggleRule(this)">
+          <span class="rule-icon">🩵</span>
+          <span class="rule-name">Past Simple — kontrast</span>
+          <span class="rule-form">II forma / did</span>
+          <span class="rule-chevron">▼</span>
+        </div>
+        <div class="rule-body">
+          <div class="rule-when">Kiedy używać zamiast Present Perfect</div>
+          <ul class="rule-points">
+            <li>Znasz <strong>konkretny moment</strong> w przeszłości</li>
+            <li>Zdarzenie jest <strong>zamknięte</strong>, nie ma związku z teraz</li>
+            <li>Opisujesz historię lub sekwencję zdarzeń</li>
+          </ul>
+          <div class="rule-signals">
+            <span class="signal-chip">yesterday</span><span class="signal-chip">last week</span>
+            <span class="signal-chip">in 2020</span><span class="signal-chip">ago</span>
+            <span class="signal-chip">when I was…</span><span class="signal-chip">when?</span>
+          </div>
+          <div class="rule-example">
+            <em>I saw</em> him yesterday. &nbsp;|&nbsp; She <em>graduated</em> in 2019. &nbsp;|&nbsp; When <em>did</em> you <em>arrive</em>?
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Past Perfect -->
+      <div class="rule-card rc-4">
+        <div class="rule-header" onclick="toggleRule(this)">
+          <span class="rule-icon">🟣</span>
+          <span class="rule-name">Past Perfect</span>
+          <span class="rule-form">had + III forma</span>
+          <span class="rule-chevron">▼</span>
+        </div>
+        <div class="rule-body">
+          <div class="rule-when">Kiedy używać</div>
+          <ul class="rule-points">
+            <li>Opisujesz <strong>dwa zdarzenia w przeszłości</strong> — to wcześniejsze dostaje Past Perfect</li>
+            <li>Wyjaśniasz przyczynę czegoś, co już się wydarzyło</li>
+            <li>Trzecia kondycjonalna: <em>If I had known…</em></li>
+          </ul>
+          <div class="rule-signals">
+            <span class="signal-chip">by the time</span><span class="signal-chip">before</span>
+            <span class="signal-chip">after</span><span class="signal-chip">already</span>
+            <span class="signal-chip">when</span><span class="signal-chip">because</span>
+          </div>
+          <div class="rule-example">
+            When I arrived, she <em>had already left</em>. &nbsp;|&nbsp; He didn't eat because he <em>had had</em> lunch.
+          </div>
+          <div class="rule-warning" style="margin-top:.75rem">
+            💡 Prosta reguła: jeśli jedno przeszłe zdarzenie nastąpiło <strong>przed</strong> drugim — wcześniejsze = Past Perfect.
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Perfect Continuous -->
+      <div class="rule-card rc-5">
+        <div class="rule-header" onclick="toggleRule(this)">
+          <span class="rule-icon">🩷</span>
+          <span class="rule-name">Perfect Continuous</span>
+          <span class="rule-form">have/has/had + been + -ing</span>
+          <span class="rule-chevron">▼</span>
+        </div>
+        <div class="rule-body">
+          <div class="rule-when">Kiedy używać</div>
+          <ul class="rule-points">
+            <li><strong>Present:</strong> czynność trwa od jakiegoś czasu i nadal trwa lub właśnie się skończyła zostawiając ślad</li>
+            <li><strong>Past:</strong> czynność trwała przez jakiś czas przed innym zdarzeniem w przeszłości</li>
+            <li>Podkreśla <strong>ciągłość i czas trwania</strong>, nie sam fakt wykonania</li>
+          </ul>
+          <div class="rule-signals">
+            <span class="signal-chip">for</span><span class="signal-chip">since</span>
+            <span class="signal-chip">how long</span><span class="signal-chip">all day</span>
+            <span class="signal-chip">lately</span><span class="signal-chip">recently</span>
+          </div>
+          <div class="rule-example">
+            <em>I've been working</em> here for 3 years. &nbsp;|&nbsp; She looks tired — she<em>'s been studying</em> all night.<br>
+            They <em>had been waiting</em> for an hour when the bus arrived.
+          </div>
+          <div class="rule-warning" style="margin-top:.75rem">
+            ⚠️ Czasowniki <strong>stanów</strong> (want, know, love, need, believe) nie tworzą formy -ing → użyj zwykłego Perfect:<br>
+            <em>I have wanted</em> to tell you this. (nie: <s>have been wanting</s>)
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /rules-list -->
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─────────────────────────────────────────
+//  QUESTION BANK  (38 pytań)
+// ─────────────────────────────────────────
+const QUESTIONS = [
+
+  // ── Present Perfect vs Past Simple ──────────────────────────────────────
+
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "I _____ this film last week.",
+    opts: ["have seen", "saw", "had seen", "see"],
+    ans:  1,
+    exp:  "<b>Saw</b> — używamy Past Simple z zamkniętymi momentami w przeszłości. \"Last week\" to konkretny, skończony czas → Past Simple.<br><br>⚡ Sygnały Past Simple: <b>yesterday, last week/year, in 2020, … ago, when I was…</b>"
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "She _____ her homework yet.",
+    opts: ["didn't finish", "hasn't finished", "hadn't finished", "doesn't finish"],
+    ans:  1,
+    exp:  "<b>Hasn't finished</b> — \"yet\" w zdaniach przeczących sygnalizuje Present Perfect. Czynność nadal nie jest wykonana do teraz.<br><br>⚡ Sygnały Present Perfect: <b>yet, already, just, ever, never, since, for</b>"
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "They _____ in Paris since 2010.",
+    opts: ["lived", "have lived", "had lived", "are living"],
+    ans:  1,
+    exp:  "<b>Have lived</b> — \"since\" z Present Perfect oznacza stan trwający od przeszłości do teraz. Mieszkają tam i nadal mieszkają.<br><br>⚡ <b>since + punkt w czasie</b> → Present Perfect | <b>for + okres czasu</b> → Present Perfect"
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "Columbus _____ America in 1492.",
+    opts: ["has discovered", "discovered", "had discovered", "discovers"],
+    ans:  1,
+    exp:  "<b>Discovered</b> — historyczny fakt z podaną datą → Past Simple. Present Perfect nie stosujemy dla odległych, zamkniętych zdarzeń historycznych, zwłaszcza gdy podmiot już nie żyje."
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "This is the best coffee I _____ ever tasted.",
+    opts: ["ever tasted", "have ever tasted", "had ever tasted", "ever taste"],
+    ans:  1,
+    exp:  "<b>Have ever tasted</b> — po superlatywie + \"ever\" używamy Present Perfect. Odnosimy się do całego doświadczenia życiowego aż do tej chwili.<br><br>⚡ Schemat: <b>It's the best/worst/most… I have ever + III forma</b>"
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "_____ you ever been to Japan?",
+    opts: ["Did", "Have", "Had", "Were"],
+    ans:  1,
+    exp:  "<b>Have</b> — \"ever\" w pytaniach o doświadczenie życiowe → Present Perfect. Pytamy o całą historię, nie o konkretny moment."
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "I _____ just finished my assignment.",
+    opts: ["had", "have", "did", "was"],
+    ans:  1,
+    exp:  "<b>Have</b> — \"just\" (właśnie) sygnalizuje Present Perfect. Czynność zakończyła się chwilę temu i jest istotna teraz.<br><br>⚡ <b>just / already / yet / ever / never</b> → prawie zawsze Present Perfect"
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "When _____ she arrive at the party?",
+    opts: ["has", "have", "did", "had"],
+    ans:  2,
+    exp:  "<b>Did</b> — pytania z \"when\" odnoszą się do konkretnego momentu → Past Simple. \"When + Present Perfect\" jest błędem gramatycznym w języku angielskim."
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "I _____ him three times this week.",
+    opts: ["called", "have called", "had called", "call"],
+    ans:  1,
+    exp:  "<b>Have called</b> — \"this week\" to okres, który jeszcze się nie skończył → Present Perfect. Gdyby minął tydzień, użylibyśmy Past Simple."
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "My grandfather _____ in World War II.",
+    opts: ["has fought", "had fought", "fought", "fights"],
+    ans:  2,
+    exp:  "<b>Fought</b> — zdarzenie dotyczące osoby, która już nie żyje → Past Simple. Present Perfect nigdy nie stosujemy, gdy podmiot nie żyje."
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "How long _____ you known her?",
+    opts: ["did", "do", "have", "had"],
+    ans:  2,
+    exp:  "<b>Have</b> — \"how long\" + stan trwający do teraz → Present Perfect. \"How long have you known her?\" = od jak dawna ją znasz (i nadal znasz)."
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "I _____ my keys. I can't find them anywhere.",
+    opts: ["lost", "have lost", "had lost", "lose"],
+    ans:  1,
+    exp:  "<b>Have lost</b> — skutek jest teraźniejszy (nie mogę ich teraz znaleźć) → Present Perfect. Przeszła czynność ma bezpośredni wpływ na teraźniejszość."
+  },
+
+  // ── Past Perfect ─────────────────────────────────────────────────────────
+
+  {
+    cat: "Past Perfect",
+    q:   "By the time I arrived, she _____ already.",
+    opts: ["left", "has left", "had left", "was leaving"],
+    ans:  2,
+    exp:  "<b>Had left</b> — Past Perfect opisuje czynność zakończoną PRZED innym zdarzeniem w przeszłości. Odejście (Past Perfect) nastąpiło przed moim przyjazdem (Past Simple).<br><br>⚡ Schemat: <b>Past Perfect → Past Simple</b> (cofamy się w przeszłość)"
+  },
+  {
+    cat: "Past Perfect",
+    q:   "He didn't understand because he _____ the instructions.",
+    opts: ["didn't read", "hasn't read", "hadn't read", "won't read"],
+    ans:  2,
+    exp:  "<b>Hadn't read</b> — przyczyna (nieprzeczytanie instrukcji) poprzedzała skutek (niezrozumienie). Past Perfect wyjaśnia wcześniejszą przyczynę zdarzenia."
+  },
+  {
+    cat: "Past Perfect",
+    q:   "After they _____ dinner, they went for a walk.",
+    opts: ["finished", "have finished", "had finished", "finish"],
+    ans:  2,
+    exp:  "<b>Had finished</b> — kolacja (Past Perfect) musiała się skończyć przed spacerem (Past Simple). \"After\" sugeruje kolejność zdarzeń, a Past Perfect tę kolejność podkreśla."
+  },
+  {
+    cat: "Past Perfect",
+    q:   "She _____ never flown before, so she was very nervous.",
+    opts: ["has", "have", "had", "did"],
+    ans:  2,
+    exp:  "<b>Had</b> — \"never flown before\" odnosi się do doświadczenia (lub jego braku) przed konkretnym momentem w przeszłości → Past Perfect.<br><br>⚡ never/ever/before + przeszły punkt odniesienia → Past Perfect"
+  },
+  {
+    cat: "Past Perfect",
+    q:   "When we got to the cinema, the film _____.",
+    opts: ["already started", "has already started", "had already started", "already starts"],
+    ans:  2,
+    exp:  "<b>Had already started</b> — film zaczął się (Past Perfect) zanim dotarliśmy (Past Simple). \"Already\" wzmacnia to następstwo zdarzeń."
+  },
+  {
+    cat: "Past Perfect",
+    q:   "If I _____ known you were coming, I would have baked a cake.",
+    opts: ["have", "has", "had", "did"],
+    ans:  2,
+    exp:  "<b>Had</b> — trzecia kondycjonalna (Third Conditional).<br><br>⚡ Schemat: <b>If + had + III forma, would have + III forma</b><br>Opisuje nierzeczywistą sytuację w przeszłości — coś, czego nie zrobiliśmy."
+  },
+  {
+    cat: "Past Perfect",
+    q:   "They were late because their car _____.",
+    opts: ["broke down", "has broken down", "had broken down", "breaks down"],
+    ans:  2,
+    exp:  "<b>Had broken down</b> — awaria auta (Past Perfect) poprzedzała spóźnienie (Past Simple). Past Perfect wyjaśnia przyczynę wcześniejszą niż główne zdarzenie."
+  },
+  {
+    cat: "Past Perfect",
+    q:   "I realized that I _____ my wallet at home.",
+    opts: ["leave", "left", "have left", "had left"],
+    ans:  3,
+    exp:  "<b>Had left</b> — w momencie uświadomienia sobie (Past Simple) zostawienie portfela było wcześniejszym zdarzeniem.<br><br>⚡ Klasyczna struktura: <b>I realized / noticed / remembered + that + Past Perfect</b>"
+  },
+
+  // ── Have / Has jako główny czasownik ─────────────────────────────────────
+
+  {
+    cat: "Have / Has jako główny czasownik",
+    q:   "She _____ a beautiful singing voice.",
+    opts: ["have", "has", "had", "is having"],
+    ans:  1,
+    exp:  "<b>Has</b> — \"have\" jako główny czasownik (posiadanie) z 3. osobą l. poj.<br><br>⚡ <b>I / You / We / They</b> = have &nbsp;|&nbsp; <b>He / She / It</b> = has<br>Uwaga: \"is having\" byłoby błędem — stany nie używają formy ciągłej."
+  },
+  {
+    cat: "Have / Has jako główny czasownik",
+    q:   "Do you _____ any brothers or sisters?",
+    opts: ["have", "has", "having", "had"],
+    ans:  0,
+    exp:  "<b>Have</b> — w pytaniach z \"do/does\" główny czasownik pozostaje w formie podstawowej (infinitive). Czasownik posiłkowy \"do\" już przejmuje odmianę."
+  },
+  {
+    cat: "Have / Has jako główny czasownik",
+    q:   "My cat _____ three kittens.",
+    opts: ["have", "has", "is having", "are having"],
+    ans:  1,
+    exp:  "<b>Has</b> — \"my cat\" = 3. osoba l. poj. → has. Posiadanie to stan, stany nie używają formy ciągłej (\"is having\" byłoby błędem w tym kontekście)."
+  },
+  {
+    cat: "Have / Has jako główny czasownik",
+    q:   "We _____ a meeting every Monday morning.",
+    opts: ["has", "have", "are having", "had been"],
+    ans:  1,
+    exp:  "<b>Have</b> — we → have. \"Have a meeting\" = odbywać zebranie (idiom). Regularne zdarzenia opisujemy w Present Simple, nie w ciągłym."
+  },
+  {
+    cat: "Have / Has jako główny czasownik",
+    q:   "Does he _____ time to talk right now?",
+    opts: ["has", "have", "having", "had"],
+    ans:  1,
+    exp:  "<b>Have</b> — po \"does\" forma podstawowa (infinitive without to). \"Does\" przejmuje odmianę → główny czasownik zostaje niezmienny."
+  },
+  {
+    cat: "Have / Has jako główny czasownik",
+    q:   "They _____ no idea what happened.",
+    opts: ["has", "have", "is having", "does have"],
+    ans:  1,
+    exp:  "<b>Have</b> — they → have. \"Have no idea\" to idiom = nie mieć pojęcia. They/We/You/I zawsze mają \"have\" w Present Simple."
+  },
+
+  // ── Perfect Continuous ───────────────────────────────────────────────────
+
+  {
+    cat: "Perfect Continuous",
+    q:   "I _____ here for five years and I love it.",
+    opts: ["work", "have worked", "have been working", "had been working"],
+    ans:  2,
+    exp:  "<b>Have been working</b> — Present Perfect Continuous podkreśla CIĄGŁOŚĆ czynności trwającej od przeszłości do teraz. \"For five years\" = czas trwania.<br><br>⚡ Schemat: <b>have/has + been + czasownik-ing</b>"
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "She looks exhausted. She _____ all night.",
+    opts: ["studied", "has studied", "has been studying", "had studied"],
+    ans:  2,
+    exp:  "<b>Has been studying</b> — widoczny, teraźniejszy efekt (wygląda na wyczerpaną) po długiej, ciągłej czynności → Present Perfect Continuous. Podkreśla \"ślad\" nieprzerwanej aktywności."
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "They _____ for two hours when the train finally arrived.",
+    opts: ["were waiting", "have been waiting", "had been waiting", "waited"],
+    ans:  2,
+    exp:  "<b>Had been waiting</b> — Past Perfect Continuous: czynność (czekanie 2 godziny) trwała przed innym zdarzeniem w przeszłości (przyjazd pociągu).<br><br>⚡ Schemat: <b>had + been + -ing</b>"
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "How long have you _____ English?",
+    opts: ["learn", "learned", "been learning", "been learned"],
+    ans:  2,
+    exp:  "<b>Been learning</b> — \"How long have you been learning?\" = od jak dawna się uczysz (i nadal się uczysz). Present Perfect Continuous = czas trwania czynności do teraz."
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "It _____ since early morning. The streets are flooded.",
+    opts: ["rains", "has rained", "has been raining", "had been raining"],
+    ans:  2,
+    exp:  "<b>Has been raining</b> — deszcz padał bez przerwy od rana (ciągłość), a efekt jest teraźniejszy (zalane ulice) → Present Perfect Continuous. Idealne dla wyjaśniania widocznych skutków."
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "The kids _____ all afternoon — that's why they're so dirty.",
+    opts: ["played", "have played", "have been playing", "had played"],
+    ans:  2,
+    exp:  "<b>Have been playing</b> — czynność trwała przez cały czas i widać teraźniejszy skutek (są brudne) → Present Perfect Continuous. Klasyczne \"wyjaśnienie obecnego stanu\"."
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "I _____ to tell you this for a long time.",
+    opts: ["want", "have wanted", "have been wanting", "had been wanting"],
+    ans:  1,
+    exp:  "<b>Have wanted</b> — czasowniki stanów (want, know, believe, love, need) zazwyczaj nie tworzą formy ciągłej, nawet gdy stan trwa. Użyj Present Perfect, nie Continuous.<br><br>⚡ Stative verbs = Present Perfect Simple, nie Continuous"
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "By the time the doctor arrived, the patient _____ for 30 minutes.",
+    opts: ["was waiting", "has been waiting", "had been waiting", "waited"],
+    ans:  2,
+    exp:  "<b>Had been waiting</b> — Past Perfect Continuous: pacjent czekał 30 minut (trwająca czynność) PRZED przyjazdem lekarza (punkt graniczny w przeszłości).<br><br>⚡ \"By the time\" + Past Simple → wcześniejsza trwająca czynność = Past Perfect Continuous"
+  },
+  {
+    cat: "Perfect Continuous",
+    q:   "I feel sick. I _____ too much junk food lately.",
+    opts: ["ate", "have eaten", "have been eating", "had been eating"],
+    ans:  2,
+    exp:  "<b>Have been eating</b> — \"lately\" sugeruje powtarzające się lub trwające czynności w ostatnim czasie → Present Perfect Continuous. Widoczny teraźniejszy skutek (czuję się źle)."
+  },
+
+  // ── Mix / zaawansowane ────────────────────────────────────────────────────
+
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "The company _____ founded in 1998.",
+    opts: ["is", "was", "has been", "had been"],
+    ans:  1,
+    exp:  "<b>Was</b> — konkretna data w przeszłości (1998) → Past Simple. \"Has been founded\" byłoby błędem — Present Perfect nie stosujemy z datami przeszłymi."
+  },
+  {
+    cat: "Past Perfect",
+    q:   "He had already left _____ she called.",
+    opts: ["when", "before", "until", "since"],
+    ans:  0,
+    exp:  "<b>When</b> — \"when\" + Past Simple wskazuje moment graniczny dla wcześniejszego zdarzenia w Past Perfect. Schemat: <b>had + III forma + when + Past Simple</b>"
+  },
+  {
+    cat: "Present Perfect vs Past Simple",
+    q:   "I _____ three coffees today and it's only 10am.",
+    opts: ["had", "had had", "have had", "was having"],
+    ans:  2,
+    exp:  "<b>Have had</b> — \"today\" = dzień jeszcze trwa → Present Perfect. \"Have had\" = have (posiłkowy) + had (III forma od have).<br><br>⚡ To dwukrotne \"had\" wygląda dziwnie, ale jest gramatycznie poprawne i powszechne."
+  },
+];
+
+// ─────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────
+let currentQ = [];
+let idx   = 0;
+let score = 0;
+let answered = false;
+
+let stats = JSON.parse(localStorage.getItem('hhh_v2') || '{"total":0,"correct":0,"streak":0,"lastDate":""}');
+
+// ─────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────
+(function init() {
+  refreshStats();
+  buildCategories();
+})();
+
+function refreshStats() {
+  const acc = stats.total > 0 ? Math.round(stats.correct / stats.total * 100) + '%' : '—';
+  document.getElementById('statStreak').textContent   = stats.streak;
+  document.getElementById('statTotal').textContent    = stats.total;
+  document.getElementById('statAccuracy').textContent = acc;
+  document.getElementById('headerStreak').textContent = '🔥 ' + stats.streak + ' dni';
+}
+
+function buildCategories() {
+  const cats = [...new Set(QUESTIONS.map(q => q.cat))];
+  const wrap = document.getElementById('categoryList');
+  wrap.innerHTML = '';
+  const descs = {
+    'Present Perfect vs Past Simple': 'I have seen vs I saw — kiedy używać którego?',
+    'Past Perfect':                    'Had done — cofnięcie przed inne zdarzenie w przeszłości',
+    'Have / Has jako główny czasownik':'She has, I have — posiadanie i stany',
+    'Perfect Continuous':              'Have been doing — ciągłość i czas trwania'
+  };
+  cats.forEach(cat => {
+    const count = QUESTIONS.filter(q => q.cat === cat).length;
+    const el = document.createElement('div');
+    el.className = 'category-item';
+    el.onclick = () => startCategory(cat);
+    el.innerHTML = `
+      <div class="cat-info">
+        <h3>${cat}</h3>
+        <p>${descs[cat] || ''}</p>
+      </div>
+      <div class="cat-count">${count} pytań</div>`;
+    wrap.appendChild(el);
+  });
+}
+
+// ─────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function toggleRule(header) {
+  header.classList.toggle('open');
+  header.nextElementSibling.classList.toggle('open');
+}
+
+function exitQuiz() {
+  if (answered || idx === 0) {
+    showScreen('homeScreen');
+  } else if (confirm('Wyjść z quizu? Postęp tej sesji zostanie utracony.')) {
+    showScreen('homeScreen');
+  }
+}
+
+// ─────────────────────────────────────────
+//  QUIZ SETUP
+// ─────────────────────────────────────────
+function startDailyChallenge() {
+  const shuffled = [...QUESTIONS].sort(() => Math.random() - .5);
+  currentQ = shuffled.slice(0, 10);
+  startQuiz();
+}
+
+function startCategory(cat) {
+  currentQ = [...QUESTIONS.filter(q => q.cat === cat)].sort(() => Math.random() - .5);
+  startQuiz();
+}
+
+function startQuiz() {
+  idx = 0; score = 0;
+  showScreen('quizScreen');
+  render();
+}
+
+// ─────────────────────────────────────────
+//  RENDER QUESTION
+// ─────────────────────────────────────────
+function render() {
+  answered = false;
+  const q = currentQ[idx];
+  const total = currentQ.length;
+
+  document.getElementById('questionCounter').textContent = `Pytanie ${idx + 1}/${total}`;
+  document.getElementById('scoreCounter').textContent    = `✓ ${score}`;
+  document.getElementById('progressFill').style.width   = `${idx / total * 100}%`;
+  document.getElementById('questionCategory').textContent = q.cat;
+  document.getElementById('questionText').textContent    = q.q;
+
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  ['A','B','C','D'].forEach((letter, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letter}</span>${q.opts[i]}`;
+    btn.onclick = () => pick(i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('explanationBox').classList.remove('visible');
+  const nxt = document.getElementById('nextBtn');
+  nxt.classList.remove('visible');
+  nxt.textContent = idx < currentQ.length - 1 ? 'Następne pytanie →' : 'Zobacz wyniki →';
+}
+
+// ─────────────────────────────────────────
+//  ANSWER LOGIC
+// ─────────────────────────────────────────
+function pick(i) {
+  if (answered) return;
+  answered = true;
+
+  const q = currentQ[idx];
+  document.querySelectorAll('.option-btn').forEach((btn, j) => {
+    btn.disabled = true;
+    if (j === q.ans)                       btn.classList.add('correct');
+    else if (j === i && i !== q.ans)       btn.classList.add('wrong');
+  });
+
+  if (i === q.ans) {
+    score++;
+    document.getElementById('scoreCounter').textContent = `✓ ${score}`;
+  }
+
+  document.getElementById('explanationText').innerHTML = q.exp;
+  document.getElementById('explanationBox').classList.add('visible');
+  document.getElementById('nextBtn').classList.add('visible');
+
+  stats.total++;
+  if (i === q.ans) stats.correct++;
+  save();
+}
+
+function nextQuestion() {
+  idx++;
+  if (idx >= currentQ.length) showResults();
+  else render();
+}
+
+// ─────────────────────────────────────────
+//  RESULTS
+// ─────────────────────────────────────────
+function showResults() {
+  const total   = currentQ.length;
+  const pct     = Math.round(score / total * 100);
+  const color   = pct >= 80 ? '#059669' : pct >= 60 ? '#d97706' : '#dc2626';
+
+  document.getElementById('scorePercent').textContent   = pct + '%';
+  document.getElementById('scorePercent').style.color   = color;
+  document.getElementById('scoreCircle').style.background =
+    `conic-gradient(${color} ${pct * 3.6}deg, #e2e8f0 0deg)`;
+
+  document.getElementById('resultCorrect').textContent  = score;
+  document.getElementById('resultWrong').textContent    = total - score;
+  document.getElementById('resultTotal').textContent    = total;
+
+  const titles = [
+    [90, 'Doskonale! 🎉', 'Opanowałeś ten temat znakomicie.'],
+    [70, 'Bardzo dobrze!', 'Niemal perfekcja — poćwicz słabsze punkty.'],
+    [50, 'Niezłe wyniki', 'Postęp widoczny — warto przejrzeć wyjaśnienia.'],
+    [ 0, 'Trzeba poćwiczyć', 'Przeczytaj wyjaśnienia i spróbuj ponownie!']
+  ];
+  const [, title, msg] = titles.find(([min]) => pct >= min);
+  document.getElementById('resultTitle').textContent   = title;
+  document.getElementById('resultMessage').textContent = msg;
+
+  updateStreak();
+  showScreen('resultsScreen');
+}
+
+// ─────────────────────────────────────────
+//  STREAK & PERSISTENCE
+// ─────────────────────────────────────────
+function updateStreak() {
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (stats.lastDate === today) {
+    // already played today
+  } else if (stats.lastDate === yesterday) {
+    stats.streak++;
+  } else {
+    stats.streak = 1;
+  }
+  stats.lastDate = today;
+  save();
+  refreshStats();
+}
+
+function save() {
+  localStorage.setItem('hhh_v2', JSON.stringify(stats));
+}
+</script>
+</body>
+</html>
